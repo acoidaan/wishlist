@@ -89,6 +89,23 @@ const jsonLd = {
     <script is:inline>
       const grid = document.getElementById("grid");
       const cards = [...grid.children];
+      let order = cards;
+
+      // Masonry por filas: la tarjeta n va a la columna n % columnas, así el orden se lee
+      // de izquierda a derecha (las columnas CSS lo leerían de arriba abajo)
+      const cols = [];
+      const colCount = () => Math.max(1, Math.floor((grid.clientWidth + 16) / (260 + 16)));
+      function layout() {
+        const n = colCount();
+        while (cols.length < n) cols.push(Object.assign(document.createElement("div"), { className: "col" }));
+        cols.length = n;
+        grid.replaceChildren(...cols);
+        let i = 0;
+        for (const card of order) (card.hidden ? cols[0] : cols[i++ % n]).append(card);
+      }
+      grid.classList.add("masonry");
+      layout();
+      new ResizeObserver(() => colCount() !== cols.length && layout()).observe(grid);
       const search = document.getElementById("wishlist-search");
       const sort = document.getElementById("wishlist-sort");
       const range = document.getElementById("price-range");
@@ -138,6 +155,7 @@ const jsonLd = {
                 c.getAnimations().forEach((a) => a.cancel());
               }
               empty.hidden = cards.some((c) => !c.hidden);
+              layout();
             });
             if (calm.matches) return;
             entering.forEach((c, i) =>
@@ -175,8 +193,8 @@ const jsonLd = {
 
       sort.addEventListener("change", () => {
         const by = { asc: (a, b) => a.dataset.price - b.dataset.price, desc: (a, b) => b.dataset.price - a.dataset.price };
-        const sorted = by[sort.value] ? [...cards].sort(by[sort.value]) : cards;
-        flip(() => grid.append(...sorted));
+        order = by[sort.value] ? [...cards].sort(by[sort.value]) : cards;
+        flip(layout);
       });
 
       // Pulsar una etiqueta la añade o quita de la búsqueda
@@ -256,9 +274,19 @@ const jsonLd = {
     font-variant-numeric: tabular-nums;
   }
 
+  /* Sin JS: columnas CSS. Con JS: columnas reales rellenadas por filas (ver layout()) */
   .grid {
     column-width: 260px;
     column-gap: 16px;
+  }
+  .grid.masonry {
+    display: flex;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  .col {
+    flex: 1;
+    min-width: 0;
   }
 
   .empty {
