@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: wishlist   # 👈 SUBCARPETA con tu package.json
+        working-directory: wishlist
 
     steps:
       - uses: actions/checkout@v4
@@ -30,13 +30,11 @@ jobs:
         with:
           node-version: 20
 
-      - name: Debug (listar archivos)
-        run: |
-          pwd
-          ls -la
-
       - name: Install deps
         run: npm install --no-fund --no-audit
+
+      - name: Test
+        run: npm test
 
       - name: Build
         run: npm run build
@@ -44,7 +42,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: wishlist/dist   # 👈 ruta al dist relativo a la raíz del repo
+          path: wishlist/dist
 
   deploy:
     needs: build

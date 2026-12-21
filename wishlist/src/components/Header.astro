@@ -1,471 +1,205 @@
 ---
 import ThemeToggle from "./ThemeToggle.astro";
 
-// Rutas que respetan el base '/wishlist/' en GitHub Pages
+interface Props {
+  maxPrice: number;
+}
+
+const { maxPrice } = Astro.props;
 const logo = import.meta.env.BASE_URL + "assets/gift-box.svg";
-const filterIcon = import.meta.env.BASE_URL + "assets/svg-filter.svg";
 ---
 
 <header class="site-header">
-  <div class="header-gradient"></div>
   <div class="inner">
     <h1 class="brand">
-      <img src={logo} alt="" aria-hidden="true" class="logo" />
-      <span>aco's wishlist</span>
+      <span class="logo" style={`--logo: url(${logo})`} aria-hidden="true"></span>
+      aco’s wishlist
     </h1>
 
-    <div class="search">
-      <input
-        id="wishlist-search"
-        type="search"
-        placeholder="Buscar por título o tag…"
-        aria-label="Buscar por título o tag"
-        autocomplete="off"
-      />
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-        <path
-          d="M21 21l-4.3-4.3m1.3-4.7a7 7 0 1 1-14 0 7 7 0 0 1 14 0z"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"></path>
-      </svg>
-    </div>
+    <label class="search">
+      <span class="sr-only">Buscar por nombre o etiqueta</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+      <input id="wishlist-search" type="search" placeholder="Buscar" autocomplete="off" />
+    </label>
 
-    <div class="sort">
-      <img class="sort-icon" src={filterIcon} alt="" aria-hidden="true" />
-      <label class="sr-only" for="wishlist-sort">Ordenar por precio</label>
-      <select id="wishlist-sort" aria-label="Ordenar por precio">
-        <option value="default">Orden original</option>
-        <option value="asc">Precio: menor → mayor</option>
-        <option value="desc">Precio: mayor → menor</option>
+    <label class="sort">
+      <span class="sr-only">Ordenar</span>
+      <select id="wishlist-sort">
+        <option value="default">Orden de la lista</option>
+        <option value="asc">Más baratos</option>
+        <option value="desc">Más caros</option>
       </select>
-    </div>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+    </label>
 
-    <div class="price-filter">
-      <label class="price-label" for="price-range">
-        <span class="price-icon">€</span>
-        <span id="price-display">0 - 1000€</span>
-      </label>
-      <div class="slider-container">
-        <input
-          type="range"
-          id="price-range"
-          min="0"
-          max="1000"
-          value="1000"
-          aria-label="Filtrar por precio máximo"
-        />
-      </div>
-    </div>
+    <label class="price">
+      <span id="price-display">Cualquier precio</span>
+      <input id="price-range" type="range" min="0" max={maxPrice} step="5" value={maxPrice} aria-label="Precio máximo" />
+    </label>
 
-    <div class="toggle-wrap">
-      <ThemeToggle />
-    </div>
+    <ThemeToggle />
   </div>
 </header>
-
-<script is:inline>
-  const input = document.getElementById("wishlist-search");
-  let t;
-  input.addEventListener("input", () => {
-    clearTimeout(t);
-    t = setTimeout(() => {
-      const q = input.value.trim().toLowerCase();
-      document.dispatchEvent(new CustomEvent("wishlist:query", { detail: q }));
-    }, 80);
-  });
-
-  const priceRange = document.getElementById("price-range");
-  const priceDisplay = document.getElementById("price-display");
-
-  if (priceRange && priceDisplay) {
-    // Función para actualizar el gradiente
-    function updateSliderGradient(value) {
-      const percent = (value / priceRange.max) * 100;
-      priceRange.style.background = `linear-gradient(to right, var(--accent) 0%, var(--accent) ${percent}%, color-mix(in oklab, var(--border), var(--text) 10%) ${percent}%)`;
-    }
-
-    // Inicializar el gradiente al cargar
-    updateSliderGradient(priceRange.value);
-
-    priceRange.addEventListener("input", (e) => {
-      const value = e.target.value;
-      priceDisplay.textContent = `0 - ${value}€`;
-      updateSliderGradient(value);
-    });
-
-    priceRange.addEventListener("change", (e) => {
-      const maxPrice = parseFloat(e.target.value);
-      document.dispatchEvent(
-        new CustomEvent("wishlist:pricefilter", { detail: maxPrice })
-      );
-    });
-  }
-</script>
 
 <style>
   .site-header {
     position: sticky;
     top: 0;
-    z-index: 100;
-    backdrop-filter: blur(12px) saturate(180%);
-    background: color-mix(in oklab, var(--bg), transparent 5%);
-    border-bottom: 1px solid var(--border);
-    box-shadow:
-      0 1px 3px rgba(0, 0, 0, 0.08),
-      0 1px 2px rgba(0, 0, 0, 0.04);
-  }
-
-  .header-gradient {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    height: 3px;
-    background: linear-gradient(
-      90deg,
-      transparent 0%,
-      var(--accent) 20%,
-      var(--accent) 80%,
-      transparent 100%
-    );
-    opacity: 0.75;
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .header-gradient {
-      opacity: 0.85;
-      box-shadow: 0 1px 8px rgba(138, 180, 255, 0.3);
-    }
-  }
-
-  html[data-theme="dark"] .header-gradient {
-    opacity: 0.85;
-    box-shadow: 0 1px 8px rgba(138, 180, 255, 0.3);
+    z-index: 10;
+    background: color-mix(in oklab, var(--bg), transparent 8%);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--line);
   }
 
   .inner {
-    max-width: 1100px;
+    max-width: 1200px;
     margin: 0 auto;
+    padding: 12px 24px;
     display: grid;
-    grid-template-columns: auto 1fr auto auto auto;
-    grid-template-areas: "title search sort price toggle";
-    gap: 14px;
-    padding: 12px 18px;
+    grid-template-columns: auto minmax(160px, 1fr) auto 180px auto;
+    grid-template-areas: "brand search sort price theme";
+    align-items: center;
+    gap: 16px;
   }
 
   .brand {
-    grid-area: title;
+    grid-area: brand;
     display: flex;
     align-items: center;
-    gap: 11px;
-    margin: 0;
-    font-size: 20px;
-    font-weight: 700;
-    color: var(--text);
-    letter-spacing: -0.02em;
+    gap: 8px;
+    margin: 0 16px 0 0;
+    font: 600 17px/1 var(--sans);
+    white-space: nowrap;
   }
 
   .logo {
-    width: 24px;
-    height: 24px;
-    display: block;
-    transition:
-      transform 0.2s ease,
-      filter 0.2s ease;
+    width: 20px;
+    height: 20px;
+    background: currentColor;
+    mask: var(--logo) center / contain no-repeat;
   }
 
-  /* Logo: color normal en modo claro, blanco en modo oscuro */
-  @media (prefers-color-scheme: light) {
-    .logo {
-      filter: drop-shadow(0 1px 2px rgba(110, 168, 254, 0.4));
-    }
-  }
-
-  html[data-theme="light"] .logo {
-    filter: drop-shadow(0 1px 2px rgba(110, 168, 254, 0.4));
-  }
-
-  @media (prefers-color-scheme: dark) {
-    .logo {
-      filter: brightness(0) invert(1)
-        drop-shadow(0 1px 3px rgba(255, 255, 255, 0.2));
-    }
-  }
-
-  html[data-theme="dark"] .logo {
-    filter: brightness(0) invert(1)
-      drop-shadow(0 1px 3px rgba(255, 255, 255, 0.2));
-  }
-
-  .brand:hover .logo {
-    transform: rotate(-5deg) scale(1.05);
-  }
-
-  .search {
-    grid-area: search;
-    position: relative;
-    align-self: center;
-  }
-
-  .search input {
-    width: 100%;
-    height: 40px;
-    padding: 10px 38px 10px 14px;
-    border-radius: 12px;
-    border: 1px solid var(--border);
-    background: var(--card);
-    color: var(--text);
-    box-shadow:
-      0 1px 2px rgba(0, 0, 0, 0.04),
-      inset 0 1px 2px rgba(0, 0, 0, 0.02);
-    font-size: 14px;
-    transition:
-      box-shadow 0.2s ease,
-      border-color 0.2s ease;
-  }
-
-  .search input::placeholder {
+  svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
     color: var(--muted);
-  }
-
-  .search input:focus {
-    outline: none;
-    border-color: var(--accent);
-    box-shadow:
-      0 0 0 3px color-mix(in oklab, var(--accent), transparent 85%),
-      0 2px 4px rgba(0, 0, 0, 0.08);
-  }
-
-  .search .icon {
-    position: absolute;
-    right: 12px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 18px;
-    height: 18px;
-    color: var(--muted);
-    opacity: 0.65;
     pointer-events: none;
   }
 
+  .search,
+  .sort {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .search {
+    grid-area: search;
+  }
   .sort {
     grid-area: sort;
-    display: flex;
-    align-items: center;
-    gap: 9px;
-    align-self: center;
-    min-width: 210px;
+  }
+  .search svg {
+    position: absolute;
+    left: 12px;
+  }
+  .sort svg {
+    position: absolute;
+    right: 12px;
   }
 
-  .sort-icon {
-    width: 18px;
-    height: 18px;
-    opacity: 0.75;
-    transition: opacity 0.2s ease;
-  }
-
-  /* En modo claro: mostrar el icono normal sin cambios */
-
-  /* SOLO en modo oscuro: invertir a blanco */
-  @media (prefers-color-scheme: dark) {
-    .sort-icon {
-      filter: brightness(0) invert(1);
-      opacity: 0.85;
-    }
-  }
-
-  html[data-theme="dark"] .sort-icon {
-    filter: brightness(0) invert(1);
-    opacity: 0.85;
-  }
-
-  .sort select {
-    height: 40px;
-    padding: 10px 32px 10px 14px;
-    border-radius: 12px;
-    border: 1px solid var(--border);
+  input[type="search"],
+  select {
+    width: 100%;
+    height: 36px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
     background: var(--card);
     color: var(--text);
-    box-shadow:
-      0 1px 2px rgba(0, 0, 0, 0.04),
-      inset 0 1px 2px rgba(0, 0, 0, 0.02);
+    font: 400 14px var(--sans);
+    transition: border-color 150ms var(--ease);
+  }
+  input[type="search"] {
+    padding: 0 12px 0 36px;
+  }
+  select {
     appearance: none;
-    background-image: linear-gradient(45deg, transparent 50%, currentColor 50%),
-      linear-gradient(135deg, currentColor 50%, transparent 50%);
-    background-position:
-      calc(100% - 16px) 53%,
-      calc(100% - 11px) 53%;
-    background-size: 6px 6px;
-    background-repeat: no-repeat;
-    font-size: 14px;
+    padding: 0 36px 0 12px;
     cursor: pointer;
-    transition:
-      box-shadow 0.2s ease,
-      border-color 0.2s ease;
   }
-
-  .sort select:hover {
-    border-color: color-mix(in oklab, var(--border), var(--accent) 25%);
+  input[type="search"]::placeholder {
+    color: var(--muted);
   }
-
-  .sort select:focus {
+  input[type="search"]:hover,
+  select:hover {
+    border-color: color-mix(in oklab, var(--line), var(--text) 15%);
+  }
+  input[type="search"]:focus-visible,
+  select:focus-visible {
     outline: none;
     border-color: var(--accent);
-    box-shadow:
-      0 0 0 3px color-mix(in oklab, var(--accent), transparent 85%),
-      0 2px 4px rgba(0, 0, 0, 0.08);
   }
 
-  .price-filter {
+  .price {
     grid-area: price;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    align-self: center;
-    min-width: 180px;
+    display: grid;
+    gap: 4px;
   }
-
-  .price-label {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    font-weight: 500;
-    color: var(--text);
-    cursor: pointer;
-  }
-
-  .price-icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 20px;
-    height: 20px;
-    border-radius: 6px;
-    background: color-mix(in oklab, var(--accent), transparent 85%);
-    color: var(--accent);
-    font-size: 11px;
-    font-weight: 700;
-  }
-
   #price-display {
-    color: var(--muted);
-    font-size: 12px;
+    font: 400 12px/16px var(--mono);
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
   }
 
-  .slider-container {
-    position: relative;
-  }
-
-  #price-range {
+  input[type="range"] {
+    --fill: 100%;
     width: 100%;
-    height: 6px;
-    -webkit-appearance: none;
+    height: 16px;
+    margin: 0;
     appearance: none;
-    /* El JavaScript actualiza esto dinámicamente */
-    background: color-mix(in oklab, var(--border), var(--text) 10%);
-    border-radius: 10px;
-    outline: none;
+    background: transparent;
     cursor: pointer;
   }
-
-  #price-range::-webkit-slider-thumb {
-    -webkit-appearance: none;
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--text-2) var(--fill), var(--raised) var(--fill));
+  }
+  input[type="range"]::-moz-range-track {
+    height: 4px;
+    border-radius: 2px;
+    background: linear-gradient(to right, var(--text-2) var(--fill), var(--raised) var(--fill));
+  }
+  input[type="range"]::-webkit-slider-thumb {
     appearance: none;
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
+    margin-top: -6px;
     border-radius: 50%;
-    background: var(--accent);
-    border: 2px solid var(--card);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-    cursor: pointer;
-    transition:
-      transform 0.2s ease,
-      box-shadow 0.2s ease;
+    background: var(--text);
+    border: 3px solid var(--bg);
   }
-
-  #price-range::-webkit-slider-thumb:hover {
-    transform: scale(1.15);
-    box-shadow: 0 3px 10px rgba(138, 180, 255, 0.4);
-  }
-
-  #price-range::-moz-range-thumb {
-    width: 18px;
-    height: 18px;
+  input[type="range"]::-moz-range-thumb {
+    width: 10px;
+    height: 10px;
     border-radius: 50%;
-    background: var(--accent);
-    border: 2px solid var(--card);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
-    cursor: pointer;
-    transition:
-      transform 0.2s ease,
-      box-shadow 0.2s ease;
+    background: var(--text);
+    border: 3px solid var(--bg);
   }
 
-  #price-range::-moz-range-thumb:hover {
-    transform: scale(1.15);
-    box-shadow: 0 3px 10px rgba(138, 180, 255, 0.4);
-  }
-
-  #price-range::-moz-range-track {
-    height: 6px;
-    background: color-mix(in oklab, var(--border), var(--text) 10%);
-    border-radius: 10px;
-  }
-
-  .toggle-wrap {
-    grid-area: toggle;
-    align-self: center;
-  }
-
-  .theme-switch {
-    position: static !important;
-  }
-
-  .sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-
-  @media (max-width: 900px) {
+  @media (max-width: 860px) {
     .inner {
-      grid-template-columns: 1fr auto;
+      grid-template-columns: auto 1fr auto;
       grid-template-areas:
-        "title toggle"
-        "search search"
-        "sort sort"
-        "price price";
+        "brand brand theme"
+        "search search search"
+        "sort price price";
       gap: 12px;
       padding: 12px 16px;
     }
-    .sort {
-      min-width: unset;
-    }
-    .price-filter {
-      min-width: unset;
-    }
-  }
-
-  @media (prefers-color-scheme: light) {
-    .site-header {
-      box-shadow:
-        0 1px 2px rgba(0, 0, 0, 0.04),
-        0 1px 1px rgba(0, 0, 0, 0.02);
-    }
-  }
-
-  html[data-theme="light"] .site-header {
-    box-shadow:
-      0 1px 2px rgba(0, 0, 0, 0.04),
-      0 1px 1px rgba(0, 0, 0, 0.02);
   }
 </style>

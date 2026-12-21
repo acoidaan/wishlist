@@ -1,12 +1,14 @@
 {
-  "name": "wandering-wind",
+  "name": "wishlist",
   "type": "module",
   "version": "0.0.1",
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "add": "node scripts/add-item.mjs",
+    "test": "node --test scripts/add-item.test.mjs"
   },
   "dependencies": {
     "astro": "^5.14.1"

@@ -1,0 +1,50 @@
+name: Añadir deseo desde issue
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+jobs:
+  add:
+    # Solo issues abiertos del formulario y del dueño del repo (si falla, editar el issue lo reintenta)
+    if: github.event.issue.state == 'open' && contains(github.event.issue.labels.*.name, 'deseo') && github.event.issue.user.login == github.repository_owner
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: wishlist
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Añadir a items.json
+        id: add
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+        run: |
+          node scripts/add-item.mjs --issue 2> error.txt | tee out.txt
+
+      - name: Commit y desplegar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "$(cat out.txt)" -m "Closes #$ISSUE"
+          git push
+          # Un push hecho con GITHUB_TOKEN no lanza otros workflows: el deploy se lanza a mano
+          gh workflow run deploy.yml --ref "${{ github.event.repository.default_branch }}"
+          gh issue close "$ISSUE" --comment "$(cat out.txt). En un par de minutos sale en la web"
+
+      - name: Avisar del error
+        if: failure()
+        run: |
+          gh issue comment "$ISSUE" --body "No se ha podido añadir: $(cat error.txt 2>/dev/null || echo 'mira el log de la Action'). Edita el issue para corregirlo y se vuelve a intentar"

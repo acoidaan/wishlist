@@ -1,0 +1,36 @@
+name: Nuevo deseo
+description: Añade algo a la wishlist. El nombre y la foto se sacan del enlace
+title: "Nuevo deseo"
+labels: ["deseo"]
+body:
+  - type: input
+    id: url
+    attributes:
+      label: Enlace
+      description: La página del producto en la tienda
+      placeholder: https://amzn.eu/d/…
+    validations:
+      required: true
+  - type: input
+    id: price
+    attributes:
+      label: Precio
+      description: En euros. Vale 49,90 o 49.90
+    validations:
+      required: true
+  - type: input
+    id: tags
+    attributes:
+      label: Etiquetas
+      description: Separadas por comas
+      placeholder: vinilo, musica
+  - type: input
+    id: title
+    attributes:
+      label: Nombre
+      description: Opcional. Si lo dejas vacío se usa el de la tienda
+  - type: input
+    id: image
+    attributes:
+      label: Foto
+      description: Opcional. URL de la imagen si la de la tienda no sale bien

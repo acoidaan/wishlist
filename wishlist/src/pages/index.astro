@@ -1,350 +1,266 @@
 ---
-import items from "../data/items.json";
+import { getCollection } from "astro:content";
 import Card from "../components/Card.astro";
 import Header from "../components/Header.astro";
 
-// SEO helpers
-const siteUrl = "https://acoidaan.github.io/wishlist/";
-function imgSrcFor(it) {
-  const v = String(it.image || "");
-  return /^https?:\/\//i.test(v)
-    ? v
-    : import.meta.env.BASE_URL + "assets/" + v.replace(/^\/+/, "");
-}
+const items = (await getCollection("items"))
+  .sort((a, b) => a.id.localeCompare(b.id))
+  .map((entry) => entry.data);
 
-// JSON-LD (ItemList con productos)
-const itemList = items.map((it, i) => ({
-  "@type": "Product",
-  position: i + 1,
-  name: it.title,
-  image: imgSrcFor(it),
-  url: it.url || siteUrl,
-  offers:
-    it.price != null
-      ? {
-          "@type": "Offer",
-          priceCurrency: "EUR",
-          price:
-            typeof it.price === "number"
-              ? it.price.toFixed(2)
-              : String(it.price),
-        }
-      : undefined,
-}));
+const base = import.meta.env.BASE_URL;
+const siteUrl = "https://acoidaan.github.io/wishlist/";
+const imgSrc = (image: string) =>
+  /^https?:\/\//i.test(image) ? image : base + "assets/" + image.replace(/^\/+/, "");
+
+// Tope del filtro de precio: el deseo más caro, redondeado a 50 €
+const maxPrice = Math.ceil(Math.max(...items.map((it) => it.price)) / 50) * 50;
+
 const jsonLd = {
   "@context": "https://schema.org",
   "@type": "ItemList",
   name: "aco’s wishlist",
-  itemListElement: itemList,
+  itemListElement: items.map((it, i) => ({
+    "@type": "Product",
+    position: i + 1,
+    name: it.title,
+    image: imgSrc(it.image),
+    url: it.url,
+    offers: { "@type": "Offer", priceCurrency: "EUR", price: it.price.toFixed(2) },
+  })),
 };
 ---
 
-<head>
-  <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link
-    rel="icon"
-    type="image/svg+xml"
-    href={import.meta.env.BASE_URL + "assets/gift-box.svg"}
-  />
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>aco’s wishlist</title>
+    <meta
+      name="description"
+      content="La wishlist de Aco (Acoidan): ideas de regalo con su precio y el enlace a la tienda. Vinilos, ropa, perfumes, tecnología y más."
+    />
+    <link rel="canonical" href={siteUrl} />
+    <link rel="icon" type="image/svg+xml" href={base + "assets/gift-box.svg"} />
 
-  <!-- Mantienes tu título -->
-  <title>aco’s wishlist</title>
+    <meta property="og:title" content="aco’s wishlist" />
+    <meta property="og:description" content="Ideas de regalo para Aco, con precio y enlace a la tienda" />
+    <meta property="og:image" content={new URL("assets/gift-box.svg", siteUrl).href} />
+    <meta property="og:url" content={siteUrl} />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary" />
 
-  <!-- ✅ Descripción con tus keywords -->
-  <meta
-    name="description"
-    content="aco’s wishlist (lista de deseos de Aco / Acoidan). Mi wishlist personal con auriculares, vinilos, perfumes, libros, teclados, tecnología y más."
-  />
-  <link rel="canonical" href={siteUrl} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    />
 
-  <!-- Open Graph / redes -->
-  <meta
-    property="og:title"
-    content="aco’s wishlist — Lista de deseos de Acoidan"
-  />
-  <meta
-    property="og:description"
-    content="Wishlist de Aco (Acoidan): selección personal de productos, precios e ideas."
-  />
-  <meta
-    property="og:image"
-    content={import.meta.env.BASE_URL + "assets/gift-box.svg"}
-  />
-  <meta property="og:url" content={siteUrl} />
-  <meta property="og:type" content="website" />
+    <!-- Antes de pintar, para que no parpadee el tema -->
+    <script is:inline>
+      try {
+        const t = localStorage.getItem("theme");
+        if (t) document.documentElement.dataset.theme = t;
+      } catch {}
+    </script>
+    <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
+  </head>
 
-  <!-- Twitter Card -->
-  <meta name="twitter:card" content="summary" />
-  <meta
-    name="twitter:title"
-    content="aco’s wishlist — Lista de deseos de Acoidan"
-  />
-  <meta
-    name="twitter:description"
-    content="Wishlist de Aco / Acoidan con música, tecnología, moda y más."
-  />
-  <meta
-    name="twitter:image"
-    content={import.meta.env.BASE_URL + "assets/gift-box.svg"}
-  />
+  <body>
+    <Header maxPrice={maxPrice} />
 
-  <!-- ✅ JSON-LD para buscadores -->
-  <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />
-</head>
+    <main>
+      <p class="intro">
+        Ideas de regalo para Aco. Cada tarjeta lleva a la tienda
+        <span class="count" id="count">{items.length} deseos</span>
+      </p>
 
-<Header />
+      <section class="grid" id="grid">
+        {items.map((item, i) => <Card item={item} src={imgSrc(item.image)} index={i} />)}
+      </section>
 
-<main>
-  <!-- Texto oculto para SEO con tus frases objetivo (no afecta al diseño) -->
-  <p class="sr-only">
-    Esta es la lista de deseos de Aco, también llamada wishlist de Acoidan. Aquí
-    recopilo productos que me gustan: auriculares, vinilos, libros, perfumes,
-    teclados y tecnología.
-  </p>
+      <div class="empty" id="empty" hidden>
+        <p>Nada con esos filtros</p>
+        <button type="button" class="btn" id="clear">Quitar filtros</button>
+      </div>
+    </main>
 
-  <section class="grid" id="grid">
-    {items.map((item) => <Card item={item} />)}
-  </section>
-</main>
+    <script is:inline>
+      const grid = document.getElementById("grid");
+      const cards = [...grid.children];
+      const search = document.getElementById("wishlist-search");
+      const sort = document.getElementById("wishlist-sort");
+      const range = document.getElementById("price-range");
+      const rangeOut = document.getElementById("price-display");
+      const count = document.getElementById("count");
+      const empty = document.getElementById("empty");
+      const euro = new Intl.NumberFormat("es-ES", { style: "currency", currency: "EUR", maximumFractionDigits: 0 });
 
-<!-- cierre del grid -->
+      const terms = () => search.value.toLowerCase().split(/[\s,]+/).filter(Boolean);
 
-<div id="empty-state" class="empty-state" style="display: none;">
-  <!-- código del artifact "Mensaje de no resultados" -->
-</div>
-
-<style is:global>
-  :root {
-    --bg: #0b0f14;
-    --text: #e6e7eb;
-    --muted: #b1b5bd;
-    --card: #0f1620;
-    --border: #1c2330;
-    --accent: #8ab4ff;
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-    --shadow-md: 0 3px 12px rgba(0, 0, 0, 0.45);
-    --shadow-lg: 0 10px 28px rgba(0, 0, 0, 0.55);
-  }
-  @media (prefers-color-scheme: light) {
-    :root {
-      --bg: #f7f7f8;
-      --text: #0b0f14;
-      --muted: #555;
-      --card: #fff;
-      --border: #e4e6eb;
-      --accent: #6ea8fe;
-      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
-      --shadow-md: 0 3px 6px rgba(0, 0, 0, 0.1);
-      --shadow-lg: 0 8px 20px rgba(0, 0, 0, 0.15);
-    }
-  }
-  html[data-theme="light"] {
-    --bg: #f7f7f8;
-    --text: #0b0f14;
-    --muted: #555;
-    --card: #fff;
-    --border: #e4e6eb;
-    --accent: #6ea8fe;
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06);
-    --shadow-md: 0 3px 6px rgba(0, 0, 0, 0.1);
-    --shadow-lg: 0 8px 20px rgba(0, 0, 0, 0.15);
-  }
-  html[data-theme="dark"] {
-    --bg: #0b0f14;
-    --text: #e6e7eb;
-    --muted: #b1b5bd;
-    --card: #0f1620;
-    --border: #1c2330;
-    --accent: #8ab4ff;
-    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
-    --shadow-md: 0 3px 12px rgba(0, 0, 0, 0.45);
-    --shadow-lg: 0 10px 28px rgba(0, 0, 0, 0.55);
-  }
-
-  body {
-    font-family:
-      system-ui,
-      -apple-system,
-      "Segoe UI",
-      Roboto,
-      Arial,
-      sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    margin: 0;
-  }
-
-  main {
-    max-width: 1100px;
-    margin: 0 auto;
-  }
-
-  /* Masonry estilo Pinterest (tu layout actual) */
-  .grid {
-    column-width: 260px;
-    column-gap: 14px;
-    padding: 18px;
-  }
-  .grid > * {
-    break-inside: avoid;
-    margin: 0 0 14px;
-  }
-
-  /* Utilidad: oculto visual (para SEO/accesibilidad) */
-  .sr-only {
-    position: absolute !important;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-    border: 0;
-  }
-</style>
-
-<script is:inline>
-  function tokenize(q) {
-    return String(q || "")
-      .split(/[\s,]+/)
-      .map((s) => s.trim().toLowerCase())
-      .filter(Boolean);
-  }
-
-  function parsePrice(card) {
-    const raw = card.getAttribute("data-price") || "";
-    const num = parseFloat(raw.replace(",", "."));
-    return isNaN(num) ? 0 : num;
-  }
-
-  function init() {
-    const grid = document.getElementById("grid");
-    const input = document.getElementById("wishlist-search");
-    const select = document.getElementById("wishlist-sort");
-    const emptyState = document.getElementById("empty-state");
-    if (!grid) return;
-
-    let cards = Array.from(grid.children);
-    let currentQuery = "";
-    let currentMaxPrice = Infinity;
-
-    function highlightChips(terms) {
-      const set = new Set(terms);
-      document.querySelectorAll(".chip[data-tag]").forEach((chip) => {
-        const t = (chip.dataset.tag || "").toLowerCase();
-        chip.classList.toggle("active", set.has(t));
-      });
-    }
-
-    function matches(card, terms) {
-      if (terms.length === 0) return true;
-      const haystack = (
-        (card.getAttribute("data-title") || "") +
-        " " +
-        (card.getAttribute("data-tags") || "")
-      ).toLowerCase();
-      return terms.every((t) => haystack.includes(t));
-    }
-
-    function applyFilters() {
-      const terms = tokenize(currentQuery);
-      let visibleCount = 0;
-
-      for (const card of cards) {
-        const price = parsePrice(card);
-        const matchesSearch = matches(card, terms);
-        const matchesPrice = price <= currentMaxPrice;
-
-        // Mostrar solo si cumple ambos filtros
-        const shouldShow = matchesSearch && matchesPrice;
-        card.style.display = shouldShow ? "" : "none";
-
-        if (shouldShow) {
-          visibleCount++;
-          // Reiniciar animación para cards que se muestran
-          card.style.animation = "none";
-          // Force reflow
-          void card.offsetWidth;
-          card.style.animation = "";
+      function apply() {
+        const t = terms();
+        const max = Number(range.value);
+        let shown = 0;
+        for (const card of cards) {
+          const text = card.dataset.title + " " + card.dataset.tags;
+          const ok = Number(card.dataset.price) <= max && t.every((w) => text.includes(w));
+          card.hidden = !ok;
+          if (ok) shown++;
+        }
+        count.textContent = shown === cards.length ? `${cards.length} deseos` : `${shown} de ${cards.length}`;
+        empty.hidden = shown > 0;
+        rangeOut.textContent = max >= Number(range.max) ? "Cualquier precio" : `Hasta ${euro.format(max)}`;
+        range.style.setProperty("--fill", `${(max / range.max) * 100}%`);
+        for (const chip of document.querySelectorAll(".chip")) {
+          chip.setAttribute("aria-pressed", String(t.includes(chip.dataset.tag)));
         }
       }
 
-      // Mostrar/ocultar mensaje de no resultados
-      if (emptyState) {
-        emptyState.style.display = visibleCount === 0 ? "block" : "none";
-      }
+      let timer;
+      search.addEventListener("input", () => {
+        clearTimeout(timer);
+        timer = setTimeout(apply, 80);
+      });
+      range.addEventListener("input", apply);
 
-      highlightChips(terms);
+      sort.addEventListener("change", () => {
+        const by = { asc: (a, b) => a.dataset.price - b.dataset.price, desc: (a, b) => b.dataset.price - a.dataset.price };
+        const sorted = by[sort.value] ? [...cards].sort(by[sort.value]) : cards;
+        grid.append(...sorted);
+      });
+
+      // Pulsar una etiqueta la añade o quita de la búsqueda
+      grid.addEventListener("click", (e) => {
+        const chip = e.target.closest(".chip");
+        if (!chip) return;
+        const t = new Set(terms());
+        t.has(chip.dataset.tag) ? t.delete(chip.dataset.tag) : t.add(chip.dataset.tag);
+        search.value = [...t].join(" ");
+        apply();
+      });
+
+      document.getElementById("clear").addEventListener("click", () => {
+        search.value = "";
+        range.value = range.max;
+        apply();
+      });
+
+      apply();
+      setTimeout(() => grid.classList.add("ready"), 800);
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    color-scheme: light dark;
+    --bg: light-dark(#f7f4ee, #161513);
+    --card: light-dark(#fdfbf7, #1c1a18);
+    --raised: light-dark(#efe9df, #262421);
+    --text: light-dark(#1f1b16, #efe9de);
+    --text-2: light-dark(#5e554a, #aaa398);
+    --muted: light-dark(#7b7266, #8a847a);
+    --line: light-dark(rgb(31 27 22 / 0.1), rgb(239 233 222 / 0.08));
+    /* Ámbar de etiqueta de precio; el oscuro se usa como tinta sobre claro */
+    --accent: #e0a458;
+    --accent-ink: light-dark(#94560f, #e0a458);
+    --plate: #f1ece3;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    --sans: "Instrument Sans", system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, monospace;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 400 15px/22px var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px 64px;
+  }
+
+  .intro {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px 16px;
+    margin: 32px 0 20px;
+    color: var(--text-2);
+  }
+
+  .count {
+    font: 400 12px/16px var(--mono);
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .grid {
+    column-width: 260px;
+    column-gap: 16px;
+  }
+
+  .empty {
+    padding: 64px 0;
+    text-align: center;
+    color: var(--text-2);
+  }
+  .empty p {
+    margin: 0 0 16px;
+  }
+
+  .btn {
+    height: 36px;
+    padding: 0 16px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--raised);
+    color: var(--text);
+    font: 500 14px var(--sans);
+    cursor: pointer;
+    transition: background-color 150ms var(--ease);
+  }
+  .btn:hover {
+    background: color-mix(in oklab, var(--raised), var(--text) 6%);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 640px) {
+    main {
+      padding: 0 16px 48px;
     }
-
-    function applySort(order) {
-      let sorted = [...cards];
-      if (order === "asc") {
-        sorted.sort((a, b) => parsePrice(a) - parsePrice(b));
-      } else if (order === "desc") {
-        sorted.sort((a, b) => parsePrice(b) - parsePrice(a));
-      }
-      for (const c of sorted) grid.appendChild(c);
+    .intro {
+      margin: 24px 0 16px;
     }
-
-    // Eventos de búsqueda
-    document.addEventListener("wishlist:query", (e) => {
-      currentQuery = e.detail;
-      applyFilters();
-    });
-
-    // Eventos de filtro de precio
-    document.addEventListener("wishlist:pricefilter", (e) => {
-      currentMaxPrice = e.detail;
-      applyFilters();
-    });
-
-    // Ordenamiento
-    select?.addEventListener("change", () => applySort(select.value));
-
-    // Click en chips
-    document.addEventListener("click", (e) => {
-      const chip = e.target.closest(".chip[data-tag]");
-      if (!chip) return;
-      const term = (chip.dataset.tag || "").toLowerCase();
-      const terms = new Set(tokenize(input?.value || ""));
-      if (terms.has(term)) terms.delete(term);
-      else terms.add(term);
-      const next = Array.from(terms).join(" ");
-      if (input) input.value = next;
-      currentQuery = next;
-      applyFilters();
-    });
   }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", init);
-  } else {
-    init();
-  }
-
-  // Animar cards al cargar y al filtrar
-  function animateVisibleCards() {
-    const cards = document.querySelectorAll(".card");
-    cards.forEach((card, index) => {
-      if (card.style.display !== "none") {
-        setTimeout(() => {
-          card.classList.add("visible");
-        }, index * 50); // 50ms entre cada card
-      } else {
-        card.classList.remove("visible");
-      }
-    });
-  }
-
-  // Ejecutar animación al cargar
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", () => {
-      setTimeout(animateVisibleCards, 100);
-    });
-  } else {
-    setTimeout(animateVisibleCards, 100);
-  }
-</script>
+</style>
