@@ -29,20 +29,6 @@
     ]
   },
   {
-    "title": "Perfume L'Essentiel Rituals",
-    "price": 49.9,
-    "url": "https://www.rituals.com/es-es/lessentiel-1118791.html",
-    "image": "https://rituals.scene7.com/is/image/rituals/1113651-eaudeparfum-50ml:Square?fmt=webp-alpha&hei=450&resMode=sharp2&wid=450",
-    "tags": [
-      "perfume",
-      "rituals",
-      "medio",
-      "cuidado personal",
-      "fragancia",
-      "regalo"
-    ]
-  },
-  {
     "title": "Teclado Keychron Q1 HE",
     "price": 239.9,
     "url": "https://eloquentclicks.com/products/keychron-q1-he-mechanical-keyboard?variant=49394794070354",
@@ -127,22 +113,6 @@
     ]
   },
   {
-    "title": "Anillo irregular piedra contraste",
-    "price": 15.95,
-    "url": "https://www.zara.com/es/es/anillo-irregular-piedra-contraste-p08435327.html?v1=459775703",
-    "image": "https://static.zara.net/assets/public/b1b4/1499/115d488090bc/8712656b80c1/08435327808-e2/08435327808-e2.jpg?ts=1754577314936&w=1125",
-    "tags": [
-      "moda",
-      "anillo",
-      "joyeria",
-      "joyas",
-      "economico",
-      "zara",
-      "unisex",
-      "accesorio"
-    ]
-  },
-  {
     "title": "Camiseta Retro Liverpool 95-96 Visitante",
     "price": 37.99,
     "url": "https://futbolcamis.es/producto/camiseta-retro-liverpool-95-96-visitante/",
@@ -182,9 +152,9 @@
     ]
   },
   {
-    "title": "Single Star Necklace Silver - Twojeys",
-    "price": 80,
-    "url": "https://twojeys.com/es/products/single-star-necklace-silver",
+    "title": "Single Star Necklace - Twojeys",
+    "price": 55,
+    "url": "https://twojeys.com/es/products/single-star-necklace-plated",
     "image": "https://twojeys.com/cdn/shop/files/FT023_2a9d958c-49a2-4d5e-9eac-abdd761cf698.jpg?crop=center&height=1000&v=1756366338&width=800",
     "tags": [
       "joyas",
@@ -198,8 +168,8 @@
   },
   {
     "title": "Anillo Wrapping Stars - Twojeys",
-    "price": 95,
-    "url": "https://twojeys.com/es/products/wrapping-stars-ring?_pos=2&_fid=94bb00646&_ss=c",
+    "price": 65,
+    "url": "https://twojeys.com/es/products/wrapping-stars-ring-plated",
     "image": "https://twojeys.com/cdn/shop/files/FT056_263a3063-9e4b-4368-a936-889635a264a8.jpg?crop=center&height=1000&v=1738593517&width=800",
     "tags": [
       "joyas",
@@ -213,7 +183,7 @@
   {
     "title": "Perfume - Roi d'Orient",
     "price": 49.9,
-    "url": "https://www.instant-gaming.com/es/19691-comprar-ea-sports-fc-26-pc-ea-app/",
+    "url": "https://www.rituals.com/es-es/roi-dorient-50ml-1111074.html",
     "image": "https://rituals.scene7.com/is/image/rituals/1111074-eaudeparfum-50ml:Square?fmt=webp-alpha&hei=450&resMode=sharp2&wid=450",
     "tags": [
       "perfume",
@@ -284,8 +254,8 @@
   },
   {
     "title": "Mac DeMarco - Another One",
-    "price": 29.99,
-    "url": "https://m.media-amazon.com/images/I/81xsEabM4fL._SL1500_.jpg",
+    "price": 35.93,
+    "url": "https://www.amazon.es/dp/B00WHGQ77K",
     "image": "https://m.media-amazon.com/images/I/81duCujbwvL._SL1400_.jpg",
     "tags": [
       "musica",
