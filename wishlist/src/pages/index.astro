@@ -99,18 +99,66 @@ const jsonLd = {
 
       const terms = () => search.value.toLowerCase().split(/[\s,]+/).filter(Boolean);
 
+      // Animaciones al filtrar y ordenar: las que salen se desenfocan, las que se quedan
+      // se deslizan a su nuevo sitio (FLIP) y las que entran aparecen desde el desenfoque
+      const ease = "cubic-bezier(0.22, 1, 0.36, 1)";
+      const calm = matchMedia("(prefers-reduced-motion: reduce)");
+      const blurred = { opacity: 0, filter: "blur(8px)", transform: "translateY(8px) scale(0.97)" };
+      const clear = { opacity: 1, filter: "blur(0)", transform: "none" };
+
+      function flip(mutate) {
+        const before = new Map(cards.filter((c) => !c.hidden).map((c) => [c, c.getBoundingClientRect()]));
+        mutate();
+        if (calm.matches) return;
+        for (const [c, a] of before) {
+          if (c.hidden) continue;
+          const b = c.getBoundingClientRect();
+          if (a.left !== b.left || a.top !== b.top) {
+            c.animate([{ transform: `translate(${a.left - b.left}px, ${a.top - b.top}px)` }, { transform: "none" }], {
+              duration: 450,
+              easing: ease,
+            });
+          }
+        }
+      }
+
+      let pending;
+      function render(want) {
+        const leaving = cards.filter((c) => !c.hidden && !want.get(c));
+        const entering = cards.filter((c) => c.hidden && want.get(c));
+        clearTimeout(pending);
+        if (!calm.matches) {
+          for (const c of leaving) c.animate([clear, blurred], { duration: 180, easing: ease, fill: "forwards" });
+        }
+        pending = setTimeout(
+          () => {
+            flip(() => {
+              for (const c of cards) {
+                c.hidden = !want.get(c);
+                c.getAnimations().forEach((a) => a.cancel());
+              }
+              empty.hidden = cards.some((c) => !c.hidden);
+            });
+            if (calm.matches) return;
+            entering.forEach((c, i) =>
+              c.animate([blurred, clear], { duration: 420, delay: Math.min(i, 8) * 35, easing: ease, fill: "backwards" })
+            );
+          },
+          leaving.length && !calm.matches ? 180 : 0
+        );
+      }
+
       function apply() {
         const t = terms();
         const max = Number(range.value);
-        let shown = 0;
+        const want = new Map();
         for (const card of cards) {
           const text = card.dataset.title + " " + card.dataset.tags;
-          const ok = Number(card.dataset.price) <= max && t.every((w) => text.includes(w));
-          card.hidden = !ok;
-          if (ok) shown++;
+          want.set(card, Number(card.dataset.price) <= max && t.every((w) => text.includes(w)));
         }
+        const shown = [...want.values()].filter(Boolean).length;
+        render(want);
         count.textContent = shown === cards.length ? `${cards.length} deseos` : `${shown} de ${cards.length}`;
-        empty.hidden = shown > 0;
         rangeOut.textContent = max >= Number(range.max) ? "Cualquier precio" : `Hasta ${euro.format(max)}`;
         range.style.setProperty("--fill", `${(max / range.max) * 100}%`);
         for (const chip of document.querySelectorAll(".chip")) {
@@ -128,7 +176,7 @@ const jsonLd = {
       sort.addEventListener("change", () => {
         const by = { asc: (a, b) => a.dataset.price - b.dataset.price, desc: (a, b) => b.dataset.price - a.dataset.price };
         const sorted = by[sort.value] ? [...cards].sort(by[sort.value]) : cards;
-        grid.append(...sorted);
+        flip(() => grid.append(...sorted));
       });
 
       // Pulsar una etiqueta la añade o quita de la búsqueda
